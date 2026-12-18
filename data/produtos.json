@@ -1,7 +1,29 @@
 {
   "tecidos": [
-    { "nome": "Microfibra", "descricao": "Terno em microfibra, tecido de toque macio e aparência uniforme, pensado para o uso prático no dia a dia. Costuma ser de fácil manutenção. Consulte a loja para detalhes de composição e conservação." },
-    { "nome": "Poliviscose", "descricao": "Terno em poliviscose, tecido de fibras sintéticas combinadas com viscose, com caimento e acabamento elegantes. Consulte a loja para detalhes de composição e cuidados." }
+    {
+      "nome": "Microfibra",
+      "descricao": "Terno em microfibra, tecido de toque macio e aparência uniforme, pensado para o uso prático no dia a dia. Costuma ser de fácil manutenção. Consulte a loja para detalhes de composição e conservação."
+    },
+    {
+      "nome": "Poliviscose",
+      "descricao": "Terno em poliviscose, tecido de fibras sintéticas combinadas com viscose, com caimento e acabamento elegantes. Consulte a loja para detalhes de composição e cuidados."
+    }
   ],
-  "produtos": []
+  "produtos": [
+    {
+      "id": "produto-teste-sl9o",
+      "nome": "produto teste",
+      "categoria": "ternos",
+      "preco": 400,
+      "promo": 349.9,
+      "tecido": "",
+      "descricao": "",
+      "tamanhos": [],
+      "cores": [],
+      "disponivel": true,
+      "fotos": [
+        "images/produto-teste-4ntr4i.jpg"
+      ]
+    }
+  ]
 }
