@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Painel — WL Moda</title>
+<style>
+:root{--gold:#C9A24B;--gold2:#E8CB7A}*{box-sizing:border-box}
+body{margin:0;background:#0B0B0C;color:#F3EEE0;font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px}h1,h2{font-family:Georgia,serif;font-weight:600;margin:.2em 0}
+input,select,textarea,button{font:inherit;min-height:44px;border-radius:10px;border:1px solid #3a3a3d;background:#16161a;color:#F3EEE0;padding:8px 12px;width:100%}
+textarea{min-height:110px}label{display:block;margin:12px 0 4px;color:#cfc8b4;font-size:.9rem}
+button{width:auto;cursor:pointer}.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1A1405;border:0;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.card{background:#141416;border:1px solid #2a2a2d;border-radius:12px;padding:14px;margin:10px 0}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.item button{flex:none}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.imgs div{position:relative}.imgs img{width:84px;height:104px;object-fit:cover;border-radius:8px}
+.imgs button{position:absolute;top:2px;right:2px;min-height:28px;padding:0 8px;background:#000c;border-color:#000}
+#msg{position:sticky;bottom:0;background:#000;border:1px solid var(--gold);padding:10px;border-radius:10px;margin-top:12px;display:none}
+.hide{display:none}.sm{font-size:.85rem;color:#a8a294}.danger{border-color:#7a2216;color:#f1b5aa}
+</style></head><body><main>
+<h1>Painel WL Moda</h1>
+<section id="login" class="card"><label for="pw">Senha do administrador</label><input id="pw" type="password" autocomplete="current-password">
+<p><button id="enter" class="gold">Entrar</button></p></section>
+
+<section id="app" class="hide">
+ <div class="row"><button id="new" class="gold">+ Novo produto</button><button id="pub" class="gold">Publicar alterações</button><button id="out">Sair</button></div>
+ <p class="sm" id="dirty">Nenhuma alteração pendente. Depois de publicar, o site pode levar alguns minutos para mostrar a mudança.</p>
+ <div id="list"></div>
+ <h2>Modelos de descrição por tecido</h2><p class="sm">São textos genéricos. Revise e ajuste para o que a loja realmente confirma sobre cada tecido.</p>
+ <div id="tec"></div><button id="addtec">+ Novo tecido</button>
+</section>
+
+<section id="form" class="card hide">
+ <h2 id="ftitle">Produto</h2>
+ <label>Nome</label><input id="nome">
+ <label>Categoria</label><select id="cat"><option value="ternos">Ternos</option><option value="gravatas">Gravatas</option><option value="camisas-sociais">Camisas sociais</option></select>
+ <div class="row"><div><label>Preço (R$)</label><input id="preco" inputmode="decimal"></div><div><label>Preço promocional (R$, opcional)</label><input id="promo" inputmode="decimal"></div></div>
+ <label>Tecido (preenche a descrição inicial)</label><select id="tecido"></select>
+ <label>Descrição</label><textarea id="desc"></textarea>
+ <label>Tamanhos (separe por vírgula. Ex.: 46, 48, 50)</label><input id="tam">
+ <label>Cores (separe por vírgula. Ex.: Preto, Azul-marinho)</label><input id="cor">
+ <label><input type="checkbox" id="disp" style="width:auto;min-height:0"> Disponível</label>
+ <label>Fotos</label><input id="file" type="file" accept="image/*" multiple><div id="imgs" class="imgs"></div>
+ <div class="row" style="margin-top:14px"><button id="save" class="gold">Salvar produto</button><button id="cancel">Cancelar</button></div>
+</section>
+<div id="msg" role="status"></div>
+</main>
+<script src="../config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const HEX={'preto':'#111111','branco':'#ffffff','off-white':'#f3eee0','creme':'#f3eee0','cinza':'#808080','grafite':'#3b3b3f','azul-marinho':'#14213d','azul':'#1d4ed8','azul claro':'#9ec5ee','marrom':'#5a3a22','bege':'#d9c7a3','vinho':'#6d1a2b','bordô':'#6d1a2b','verde':'#1f6b3a','verde escuro':'#1f4d3a','dourado':'#c9a24b'};
+const key=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+let token=sessionStorage.getItem('wl_t'),data=null,cur=null,pending={},dirty=false;
+const live=window.WL&&!window.WL.repo.startsWith('SEU-');
+const photo=p=>pending[p]?'data:image/jpeg;base64,'+pending[p]:(live?`https://cdn.jsdelivr.net/gh/${WL.repo}@${WL.branch||'main'}/${p}`:'../'+p);
+const say=(t,bad)=>{const m=$('msg');m.textContent=t;m.style.display='block';m.style.borderColor=bad?'#c0392b':'#C9A24B'};
+async function api(body){const r=await fetch('/api/admin',{method:'POST',body:JSON.stringify({...body,token})});let j={};try{j=await r.json()}catch{}
+ if(r.status===401&&body.action!=='login'){sessionStorage.removeItem('wl_t');location.reload()}
+ if(!r.ok)throw new Error(j.error||'Erro de comunicação.');return j}
+const setDirty=v=>{dirty=v;$('dirty').textContent=v?'Há alterações NÃO publicadas. Clique em "Publicar alterações".':'Nenhuma alteração pendente. Depois de publicar, o site pode levar alguns minutos para mostrar a mudança.'};
+const num=s=>{s=String(s).trim().replace(/\./g,'').replace(',','.');return s===''?null:Number(s)};
+const brl=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const el=(t,a={},...k)=>{const e=document.createElement(t);Object.entries(a).forEach(([x,v])=>x==='class'?e.className=v:e.setAttribute(x,v));k.flat().forEach(c=>e.append(c));return e};
+
+async function start(){$('login').classList.add('hide');$('app').classList.remove('hide');
+ try{data=await api({action:'load'});renderAll()}catch(e){say(e.message,1)}}
+$('enter').onclick=async()=>{try{const j=await api({action:'login',password:$('pw').value});token=j.token;sessionStorage.setItem('wl_t',token);start()}catch(e){say(e.message,1)}};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
+$('out').onclick=()=>{sessionStorage.removeItem('wl_t');location.reload()};
+if(token)start();
+
+function renderAll(){const L=$('list');L.replaceChildren();
+ if(!data.produtos.length)L.append(el('p',{class:'sm'},'Nenhum produto cadastrado ainda. Clique em "+ Novo produto".'));
+ data.produtos.forEach(p=>{const d=el('div',{class:'card item'},el('div',{},el('b',{},p.nome),el('div',{class:'sm'},`${p.categoria} · ${brl(p.promo!=null?p.promo:p.preco)} · ${p.disponivel?'Disponível':'Esgotado'}`)),
+  el('div',{class:'row'},Object.assign(el('button',{},'Editar'),{onclick:()=>edit(p)}),Object.assign(el('button',{class:'danger'},'Excluir'),{onclick:()=>{if(confirm(`Excluir "${p.nome}"? Só será definitivo após Publicar.`)){data.produtos=data.produtos.filter(x=>x!==p);setDirty(true);renderAll()}}})));L.append(d)});
+ const T=$('tec');T.replaceChildren();
+ data.tecidos.forEach((t,i)=>{const n=el('input',{value:t.nome}),a=el('textarea',{});a.value=t.descricao;n.oninput=()=>{t.nome=n.value;setDirty(true)};a.oninput=()=>{t.descricao=a.value;setDirty(true)};
+  T.append(el('div',{class:'card'},el('label',{},'Tecido'),n,el('label',{},'Descrição modelo'),a,Object.assign(el('button',{class:'danger'},'Remover'),{onclick:()=>{data.tecidos.splice(i,1);setDirty(true);renderAll()}})))});
+ const s=$('tecido');s.replaceChildren(el('option',{value:''},'— escolher —'),...data.tecidos.map((t,i)=>el('option',{value:i},t.nome)))}
+$('addtec').onclick=()=>{data.tecidos.push({nome:'Novo tecido',descricao:''});setDirty(true);renderAll()};
+$('tecido').onchange=e=>{const t=data.tecidos[e.target.value];if(!t)return;if(!$('desc').value.trim()||confirm('Substituir a descrição atual pelo modelo do tecido?'))$('desc').value=t.descricao};
+
+function edit(p){cur=p?{...p,fotos:[...p.fotos]}:{id:'',nome:'',categoria:'ternos',preco:0,promo:null,tecido:'',descricao:'',tamanhos:[],cores:[],disponivel:true,fotos:[]};cur._orig=p||null;
+ $('ftitle').textContent=p?'Editar produto':'Novo produto';$('nome').value=cur.nome;$('cat').value=cur.categoria;$('preco').value=cur.preco||'';$('promo').value=cur.promo??'';
+ $('desc').value=cur.descricao;$('tam').value=cur.tamanhos.join(', ');$('cor').value=cur.cores.map(c=>c.nome).join(', ');$('disp').checked=cur.disponivel;$('tecido').value='';
+ drawImgs();$('form').classList.remove('hide');$('form').scrollIntoView()}
+$('new').onclick=()=>edit(null);$('cancel').onclick=()=>$('form').classList.add('hide');
+function drawImgs(){const B=$('imgs');B.replaceChildren();cur.fotos.forEach((f,i)=>B.append(el('div',{},el('img',{src:photo(f),alt:''}),Object.assign(el('button',{},'✕'),{onclick:()=>{cur.fotos.splice(i,1);drawImgs()}}))))}
+function shrink(file){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.8).split(',')[1])};im.onerror=()=>no(new Error('Não consegui abrir a foto.'));im.src=u})}
+$('file').onchange=async e=>{for(const f of e.target.files){try{const b=await shrink(f),path=`images/${key($('nome').value||'foto').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'foto'}-${Math.random().toString(36).slice(2,8)}.jpg`;pending[path]=b;cur.fotos.push(path)}catch(x){say(x.message,1)}}e.target.value='';drawImgs()};
+$('save').onclick=()=>{const nome=$('nome').value.trim(),preco=num($('preco').value),promo=num($('promo').value);
+ if(nome.length<2)return say('Informe o nome.',1);if(preco==null||isNaN(preco)||preco<0)return say('Informe um preço válido.',1);
+ if(promo!=null&&(isNaN(promo)||promo>=preco))return say('O preço promocional deve ser menor que o preço normal.',1);
+ const split=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+ const p={id:cur.id||(key(nome).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,6)),nome,categoria:$('cat').value,preco,promo,
+  tecido:($('tecido').value!==''?data.tecidos[$('tecido').value].nome:cur.tecido||''),descricao:$('desc').value.trim(),tamanhos:split($('tam').value),
+  cores:split($('cor').value).map(n=>({nome:n,hex:HEX[key(n)]||'#999999'})),disponivel:$('disp').checked,fotos:cur.fotos};
+ if(cur._orig)data.produtos[data.produtos.indexOf(cur._orig)]=p;else data.produtos.push(p);
+ setDirty(true);$('form').classList.add('hide');renderAll();say('Produto salvo no painel. Clique em "Publicar alterações" para colocar no site.')};
+$('pub').onclick=async()=>{try{say('Publicando… não feche a página.');const used=new Set(data.produtos.flatMap(p=>p.fotos));
+ for(const [path,b] of Object.entries(pending)){if(!used.has(path)){delete pending[path];continue}await api({action:'upload',path,data:b});delete pending[path]}
+ await api({action:'save',catalogo:data});setDirty(false);say('Publicado! O site pode levar alguns minutos para mostrar as mudanças.')}catch(e){say(e.message,1)}};
+window.onbeforeunload=()=>dirty||null;
+</script></body></html>
