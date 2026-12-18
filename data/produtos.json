@@ -25,6 +25,41 @@
       ],
       "disponivel": true,
       "fotos": []
+    },
+    {
+      "id": "terno-microfibra-2ffo",
+      "nome": "terno microfibra",
+      "categoria": "ternos",
+      "preco": 400,
+      "promo": 350,
+      "tecido": "Microfibra",
+      "descricao": "Terno em microfibra, tecido de toque macio e aparência uniforme, pensado para o uso prático no dia a dia. Costuma ser de fácil manutenção. Consulte a loja para detalhes de composição e conservação.",
+      "tamanhos": [
+        "46",
+        "52",
+        "56",
+        "50"
+      ],
+      "cores": [
+        {
+          "nome": "azul",
+          "hex": "#1d4ed8"
+        },
+        {
+          "nome": "preto",
+          "hex": "#111111"
+        },
+        {
+          "nome": "bege",
+          "hex": "#d9c7a3"
+        }
+      ],
+      "disponivel": true,
+      "fotos": [
+        "images/terno-microfibra-e7z9kf.jpg",
+        "images/terno-microfibra-xurt0t.jpg",
+        "images/terno-microfibra-gqcpa6.jpg"
+      ]
     }
   ]
 }
