@@ -7,21 +7,6 @@
   ],
   "produtos": [
     {
-      "id": "produto-teste-sl9o",
-      "nome": "produto teste",
-      "categoria": "ternos",
-      "preco": 400,
-      "promo": 349.65,
-      "tecido": "",
-      "descricao": "",
-      "tamanhos": [],
-      "cores": [],
-      "disponivel": true,
-      "fotos": [
-        "images/produto-teste-4ntr4i.jpg"
-      ]
-    },
-    {
       "id": "produto-teste-l2pu",
       "nome": "produto teste",
       "categoria": "ternos",
